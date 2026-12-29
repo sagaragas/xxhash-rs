@@ -23,7 +23,9 @@ cherry-picked runs.
 ### Algorithm parity
 
 The Rust implementation produces bit-exact output matching the C reference for all
-four hash variants. Parity is validated at 508 individual test points spanning:
+four hash variants. The test suite records 508 passing test results from 398
+`#[test]` functions. The extra 110 results come from fixture tests compiled into 12
+integration test binaries. The validated test points span:
 
 - **Boundary-length vectors:** lengths 0, 1, 3, 4, 8, 9, 16, 17, 128, 129, 240,
   241, and larger long-input cases for each algorithm.
@@ -35,7 +37,7 @@ four hash variants. Parity is validated at 508 individual test points spanning:
   `update(A) -> digest() -> update(B)` matches one-shot hashing on the
   concatenation `A || B`.
 
-All 508 parity tests pass at the measured revision.
+All 508 test results pass at the measured revision.
 ([evidence: `publication/evidence/parity_summary.json`](publication/evidence/parity_summary.json))
 
 ### SIMD parity
@@ -67,9 +69,11 @@ validated surface, which includes:
 - Malformed-line handling and aggregate failure summaries
 - Little-endian checksum verification for both GNU and BSD formats
 
-Parity is validated through direct output comparison against the reference binary
-across 31 algorithm-selection tests, 69 output-format tests, 53 input-flow tests,
-and 355 check-mode tests.
+Parity is validated through direct output comparison against the reference binary.
+The 169 CLI parity tests cover 31 algorithm-selection tests, 40 output-format tests,
+16 input-flow tests, 11 file-list tests, and 71 check-mode tests. The check-mode
+tests include 23 escaped or little-endian tests, 11 malformed-line tests, 11
+status or quiet tests, and 26 success or failure tests.
 ([evidence: `publication/evidence/parity_summary.json`](publication/evidence/parity_summary.json))
 
 ---
@@ -145,22 +149,23 @@ runs:
 
 ### Throughput summary
 
-The following throughput numbers are median values averaged across three pinned
-benchmark runs on an Apple Silicon host (arm64, macOS). These are CLI-level
-measurements that include process startup overhead.
+The following throughput numbers are medians across three pinned benchmark runs
+on an Apple Silicon host (arm64, macOS). These are CLI-level
+measurements that include process startup overhead. Throughput is the payload size
+in MiB divided by elapsed time in seconds.
 
 **XXH64, 16 MiB payload** (`xxh64-16m`):
 
 | Comparator       | Median throughput |
 |------------------|-------------------|
-| `c_xxhsum`       | ~3,694 MB/s       |
-| `rust_xxhash_rs` | ~3,972 MB/s       |
-| `b3sum`          | ~3,965 MB/s       |
-| `md5`            | ~532 MB/s         |
+| `c_xxhsum`       | ~3,694 MiB/s      |
+| `rust_xxhash_rs` | ~3,972 MiB/s      |
+| `b3sum`          | ~3,965 MiB/s      |
+| `md5`            | ~532 MiB/s        |
 
 At this payload size, process startup is a small fraction of the total time, and the
 numbers primarily reflect hash throughput. The Rust implementation, C reference, and
-BLAKE3 all land in the same range (~3.7–4.0 GB/s), while MD5 trails at ~532 MB/s.
+BLAKE3 all land in the same range (~3.7 to 4.0 GiB/s), while MD5 trails at ~532 MiB/s.
 The Rust and C xxHash numbers are close enough that run-to-run variance could change
 their relative order.
 
@@ -168,39 +173,39 @@ their relative order.
 
 | Comparator       | Median throughput |
 |------------------|-------------------|
-| `c_xxhsum`       | ~448 MB/s         |
-| `rust_xxhash_rs` | ~414 MB/s         |
-| `b3sum`          | ~333 MB/s         |
-| `md5`            | ~272 MB/s         |
+| `c_xxhsum`       | ~448 MiB/s        |
+| `rust_xxhash_rs` | ~414 MiB/s        |
+| `b3sum`          | ~333 MiB/s        |
+| `md5`            | ~272 MiB/s        |
 
 For XXH3_128 at 1 MiB, the C reference leads the Rust implementation by about 8%
-(~448 vs ~414 MB/s). Both the C and Rust NEON-optimized XXH3 paths are exercised on
+(~448 vs ~414 MiB/s). Both the C and Rust NEON-optimized XXH3 paths are exercised on
 this Apple Silicon host.
 
 **XXH64, 1 MiB payload** (`xxh64-1m`):
 
 | Comparator       | Median throughput |
 |------------------|-------------------|
-| `c_xxhsum`       | ~565 MB/s         |
-| `rust_xxhash_rs` | ~472 MB/s         |
-| `b3sum`          | ~424 MB/s         |
-| `md5`            | ~306 MB/s         |
+| `c_xxhsum`       | ~565 MiB/s        |
+| `rust_xxhash_rs` | ~472 MiB/s        |
+| `b3sum`          | ~424 MiB/s        |
+| `md5`            | ~306 MiB/s        |
 
 At 1 MiB, process startup is a larger fraction of measured time. The C reference
-leads the Rust implementation by about 16% (~565 vs ~472 MB/s), though some of that
+leads the Rust implementation by about 16% (~565 vs ~472 MiB/s), though some of that
 gap reflects startup and I/O variance rather than pure hash throughput differences.
 
 **XXH64, 4 KiB payload** (`xxh64-4k`):
 
 | Comparator       | Median throughput |
 |------------------|-------------------|
-| `c_xxhsum`       | ~2.2 MB/s         |
-| `rust_xxhash_rs` | ~2.0 MB/s         |
-| `b3sum`          | ~1.7 MB/s         |
-| `md5`            | ~2.4 MB/s         |
+| `c_xxhsum`       | ~2.2 MiB/s        |
+| `rust_xxhash_rs` | ~2.0 MiB/s        |
+| `b3sum`          | ~1.7 MiB/s        |
+| `md5`            | ~2.4 MiB/s        |
 
 At 4 KiB, process startup overwhelms the hash computation entirely. All comparators
-converge to a similar throughput floor (~2 MB/s). These numbers say nothing about hash
+converge to a similar throughput floor (~2 MiB/s). These numbers say nothing about hash
 performance and are included only to illustrate the startup-dominated regime.
 
 ### Interpretation
